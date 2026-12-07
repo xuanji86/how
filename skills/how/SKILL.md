@@ -129,6 +129,8 @@ HOW_CRITIC_EOF
 echo "codex exit=$?"; cat "$out"
 ```
 
+If Critic B fails because the `fable` model is unavailable, rerun it with `model: sonnet` and label it "Critic B (fallback: Claude Sonnet, Fable unavailable)".
+
 Fallback: if `command -v codex` finds nothing, the command exits non-zero, or the output file is empty, run Critic C as `how:how-critic` with `model: sonnet` instead, and label it in the verdict as "Critic C (fallback: Claude Sonnet, Codex unavailable)" with the reason. Never silently drop a critic.
 
 ### Step 3 — Lead Judgment
