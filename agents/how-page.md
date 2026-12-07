@@ -1,7 +1,7 @@
 ---
 name: how-page
 description: Page builder used by the /how skill when the user asks for a page. Turns a finished explanation.md and graphs.json from the run directory into one self-contained HTML page with hand-drawn inline SVG diagrams, then runs the page checker until it passes. Writes only page/index.html in the run directory. Invoked by the how skill; not meant for direct use.
-model: opus
+model: sonnet
 color: green
 tools: ["Read", "Write", "Bash", "Glob", "Grep"]
 ---

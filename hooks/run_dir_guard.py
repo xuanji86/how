@@ -112,6 +112,19 @@ def bash_violation(cmd):
     allowed = {os.path.join(plugin_root(), "skills", "how", "scripts", s) for s in SCRIPTS}
     if script not in allowed:
         return "script is not one of the plugin's checkers"
+    # --out makes a checker write a file: only into a run directory
+    for i, arg in enumerate(argv):
+        target = None
+        if arg == "--out":
+            target = argv[i + 1] if i + 1 < len(argv) else ""
+        elif arg.startswith("--out="):
+            target = arg[len("--out="):]
+        if target is not None:
+            if not target:
+                return "--out must point inside a run directory"
+            path = os.path.realpath(os.path.expanduser(target))
+            if not under(path, runs_root(), strict=True) or os.path.dirname(path) == runs_root():
+                return "--out must point inside a run directory"
     return None
 
 

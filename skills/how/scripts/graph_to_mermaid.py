@@ -16,6 +16,7 @@ The schema is documented in references/graphs-schema.md.
 
 import argparse
 import json
+import os
 import re
 import sys
 
@@ -51,7 +52,7 @@ def validate(graphs):
             where = "graph %r" % gid
         for k in sorted(set(g) - GRAPH_KEYS):
             errors.append("%s: unknown key %r" % (where, k))
-        if not (_nonempty_str(gid) and ID_RE.match(gid)):
+        if not (isinstance(gid, str) and ID_RE.match(gid)):
             errors.append("%s: id must match %s" % (where, ID_RE.pattern))
         elif gid in graph_ids:
             errors.append("%s: duplicate graph id" % where)
@@ -76,7 +77,7 @@ def validate(graphs):
             for k in sorted(set(grp) - GROUP_KEYS):
                 errors.append("%s: unknown key %r" % (gw, k))
             grid = grp.get("id")
-            if not (_nonempty_str(grid) and NODE_ID_RE.match(grid)):
+            if not (isinstance(grid, str) and NODE_ID_RE.match(grid)):
                 errors.append("%s: id must match %s" % (gw, NODE_ID_RE.pattern))
             elif grid in group_ids:
                 errors.append("%s: duplicate group id %r" % (gw, grid))
@@ -99,7 +100,7 @@ def validate(graphs):
             for k in sorted(set(n) - NODE_KEYS):
                 errors.append("%s: unknown key %r" % (nw, k))
             nid = n.get("id")
-            if not (_nonempty_str(nid) and NODE_ID_RE.match(nid)):
+            if not (isinstance(nid, str) and NODE_ID_RE.match(nid)):
                 errors.append("%s: id must match %s" % (nw, NODE_ID_RE.pattern))
             elif nid in node_ids:
                 errors.append("%s: duplicate node id %r" % (nw, nid))
@@ -227,25 +228,37 @@ def embed(graphs, explanation_text):
     return "\n".join(out) + "\n", errors, warnings
 
 
+def emit(text, out):
+    """Write the report to --out (creating its folder) or to stdout."""
+    if not out:
+        sys.stdout.write(text)
+        return
+    folder = os.path.dirname(os.path.abspath(out))
+    os.makedirs(folder, exist_ok=True)
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
 def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
     ap.add_argument("graphs")
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true")
     mode.add_argument("--embed", metavar="EXPLANATION_MD")
+    ap.add_argument("--out", help="write the report to this file instead of stdout")
     args = ap.parse_args(argv)
     try:
         with open(args.graphs, encoding="utf-8") as f:
             graphs = json.load(f)
     except (OSError, ValueError) as exc:
         if args.check:
-            print(json.dumps({"ok": False, "errors": ["cannot read graphs.json: %s" % exc]}, indent=2))
+            emit(json.dumps({"ok": False, "errors": ["cannot read graphs.json: %s" % exc]}, indent=2) + "\n", args.out)
         print("cannot read graphs.json: %s" % exc, file=sys.stderr)
         return 2 if not args.check else 1
     errors = validate(graphs)
     if args.check:
-        print(json.dumps({"ok": not errors, "graphs": len(graphs) if isinstance(graphs, list) else 0,
-                          "errors": errors}, ensure_ascii=False, indent=2))
+        emit(json.dumps({"ok": not errors, "graphs": len(graphs) if isinstance(graphs, list) else 0,
+                         "errors": errors}, ensure_ascii=False, indent=2) + "\n", args.out)
         print("graphs: %s" % ("ok" if not errors else "%d error(s)" % len(errors)), file=sys.stderr)
         for e in errors:
             print("- ERROR %s" % e, file=sys.stderr)
@@ -266,9 +279,9 @@ def main(argv=None):
             print("- WARNING %s" % w, file=sys.stderr)
         for e in emb_errors:
             print("- ERROR %s" % e, file=sys.stderr)
-        sys.stdout.write(md)
+        emit(md, args.out)
         return 1 if emb_errors else 0
-    print("\n\n".join(graph_block(g) for g in graphs))
+    emit("\n\n".join(graph_block(g) for g in graphs) + "\n", args.out)
     return 0
 
 

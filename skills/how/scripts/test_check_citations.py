@@ -170,6 +170,12 @@ class CitationTests(unittest.TestCase):
         p = subprocess.run([sys.executable, script, doc, "--repo", self.repo],
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
         self.assertEqual(p.returncode, 0)
+        out = os.path.join(self.repo, "run", "citations.json")
+        p = subprocess.run([sys.executable, script, doc, "--repo", self.repo, "--out", out],
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
+        self.assertEqual((p.returncode, p.stdout), (0, ""))
+        with open(out, encoding="utf-8") as f:
+            self.assertTrue(json.load(f)["ok"])
 
 
 if __name__ == "__main__":

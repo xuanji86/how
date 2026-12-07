@@ -1,0 +1,105 @@
+[
+  {
+    "id": "update-modes",
+    "title": "update() 选择三种 DOM 更新方式",
+    "caption": "渲染结果先切成顶层块片段；能切且 options 字符串不变就按块打补丁，否则整体替换，切不出来就不分块整体替换。",
+    "direction": "TB",
+    "nodes": [
+      {
+        "id": "before",
+        "label": "beforeUpdate",
+        "sub": "editing.ts",
+        "kind": "process"
+      },
+      {
+        "id": "deferred",
+        "label": "{deferred: true}",
+        "sub": "页面不动"
+      },
+      {
+        "id": "render",
+        "label": "renderIncremental / renderResult",
+        "kind": "process"
+      },
+      {
+        "id": "segs",
+        "label": "segments 或 alignSegments(splitBlocks(html))",
+        "kind": "process",
+        "emphasis": true
+      },
+      {
+        "id": "unsplit",
+        "label": "replaceAll(html, null)",
+        "sub": "mode = full-unsplit"
+      },
+      {
+        "id": "patch",
+        "label": "patch()",
+        "sub": "planPatch + shiftLines，mode = patch"
+      },
+      {
+        "id": "full",
+        "label": "replaceAll(html, segs)",
+        "sub": "mode = full，重建 state"
+      },
+      {
+        "id": "after",
+        "label": "收尾",
+        "sub": "shown, afterUpdate, anchorAfterRender, renderMermaid",
+        "kind": "process"
+      }
+    ],
+    "edges": [
+      {
+        "from": "before",
+        "to": "deferred",
+        "label": "页面内 IME 或预览编辑未追上"
+      },
+      {
+        "from": "before",
+        "to": "render",
+        "label": "apply"
+      },
+      {
+        "from": "render",
+        "to": "segs",
+        "label": "html + blocks"
+      },
+      {
+        "from": "segs",
+        "to": "unsplit",
+        "label": "null（HTML 不平衡）"
+      },
+      {
+        "from": "segs",
+        "to": "patch",
+        "label": "state.options === optionsJSON"
+      },
+      {
+        "from": "segs",
+        "to": "full",
+        "label": "无 state 或 options 变了"
+      },
+      {
+        "from": "patch",
+        "to": "full",
+        "label": "patch 抛异常时兜底"
+      },
+      {
+        "from": "unsplit",
+        "to": "after",
+        "label": "完成"
+      },
+      {
+        "from": "patch",
+        "to": "after",
+        "label": "完成"
+      },
+      {
+        "from": "full",
+        "to": "after",
+        "label": "完成"
+      }
+    ]
+  }
+]

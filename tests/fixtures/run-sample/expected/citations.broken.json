@@ -1,0 +1,84 @@
+{
+  "citations": [
+    {
+      "doc_line": 3,
+      "identifiers": [],
+      "path": "Web/src/preview/main.ts",
+      "ranges": [
+        [
+          999,
+          999
+        ]
+      ],
+      "resolved": "Web/src/preview/main.ts",
+      "status": "out_of_range",
+      "text": "Web/src/preview/main.ts:999"
+    },
+    {
+      "doc_line": 4,
+      "identifiers": [
+        {
+          "bound": true,
+          "found": false,
+          "line": null,
+          "match": null,
+          "name": "renderMermaid"
+        }
+      ],
+      "path": "Web/src/preview/editing.ts",
+      "ranges": [
+        [
+          4,
+          4
+        ]
+      ],
+      "resolved": "Web/src/preview/editing.ts",
+      "status": "ok",
+      "text": "Web/src/preview/editing.ts:4"
+    },
+    {
+      "doc_line": 5,
+      "identifiers": [],
+      "path": "Web/src/render/nope.ts",
+      "ranges": [
+        [
+          1,
+          1
+        ]
+      ],
+      "resolved": null,
+      "status": "not_found",
+      "text": "Web/src/render/nope.ts:1"
+    }
+  ],
+  "counts": {
+    "citations": 3,
+    "errors": 3,
+    "warnings": 0
+  },
+  "ok": false,
+  "problems": [
+    {
+      "citation": "Web/src/preview/main.ts:999",
+      "doc_line": 3,
+      "kind": "out_of_range",
+      "message": "line 999 is outside Web/src/preview/main.ts (43 lines)",
+      "severity": "error"
+    },
+    {
+      "citation": "Web/src/preview/editing.ts:4",
+      "doc_line": 4,
+      "kind": "identifier_not_near",
+      "message": "`renderMermaid` is not within +/-15 lines of the cited lines (not in this file)",
+      "severity": "error"
+    },
+    {
+      "citation": "Web/src/render/nope.ts:1",
+      "doc_line": 5,
+      "kind": "not_found",
+      "message": "no file at this path or ending with it in the repo",
+      "severity": "error"
+    }
+  ],
+  "window": 15
+}

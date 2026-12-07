@@ -1,0 +1,157 @@
+{
+  "citations": [
+    {
+      "doc_line": 4,
+      "identifiers": [
+        {
+          "bound": true,
+          "found": true,
+          "line": 10,
+          "match": "full",
+          "name": "update"
+        }
+      ],
+      "path": "Web/src/preview/main.ts",
+      "ranges": [
+        [
+          10,
+          10
+        ]
+      ],
+      "resolved": "Web/src/preview/main.ts",
+      "status": "ok",
+      "text": "Web/src/preview/main.ts:10"
+    },
+    {
+      "doc_line": 5,
+      "identifiers": [
+        {
+          "bound": true,
+          "found": true,
+          "line": 11,
+          "match": "full",
+          "name": "beforeUpdate"
+        }
+      ],
+      "path": "Web/src/preview/editing.ts",
+      "ranges": [
+        [
+          11,
+          11
+        ]
+      ],
+      "resolved": "Web/src/preview/editing.ts",
+      "status": "ok",
+      "text": "Web/src/preview/editing.ts:11"
+    },
+    {
+      "doc_line": 6,
+      "identifiers": [
+        {
+          "bound": true,
+          "found": true,
+          "line": 16,
+          "match": "full",
+          "name": "afterUpdate"
+        }
+      ],
+      "path": "Web/src/preview/editing.ts",
+      "ranges": [
+        [
+          16,
+          16
+        ]
+      ],
+      "resolved": "Web/src/preview/editing.ts",
+      "status": "ok",
+      "text": "Web/src/preview/editing.ts:16"
+    },
+    {
+      "doc_line": 9,
+      "identifiers": [
+        {
+          "bound": true,
+          "found": true,
+          "line": 2,
+          "match": "full",
+          "name": "beforeUpdate"
+        },
+        {
+          "bound": false,
+          "found": true,
+          "line": 10,
+          "match": "full",
+          "name": "update"
+        }
+      ],
+      "path": "Web/src/preview/main.ts",
+      "ranges": [
+        [
+          11,
+          11
+        ]
+      ],
+      "resolved": "Web/src/preview/main.ts",
+      "status": "ok",
+      "text": "Web/src/preview/main.ts:11"
+    },
+    {
+      "doc_line": 10,
+      "identifiers": [
+        {
+          "bound": true,
+          "found": true,
+          "line": 8,
+          "match": "full",
+          "name": "state"
+        },
+        {
+          "bound": false,
+          "found": true,
+          "line": 3,
+          "match": "full",
+          "name": "renderIncremental"
+        },
+        {
+          "bound": false,
+          "found": true,
+          "line": 3,
+          "match": "full",
+          "name": "renderResult"
+        }
+      ],
+      "path": "Web/src/preview/main.ts",
+      "ranges": [
+        [
+          13,
+          13
+        ]
+      ],
+      "resolved": "Web/src/preview/main.ts",
+      "status": "ok",
+      "text": "Web/src/preview/main.ts:13"
+    },
+    {
+      "doc_line": 11,
+      "identifiers": [],
+      "path": "Web/src/preview/main.ts",
+      "ranges": [
+        [
+          16,
+          31
+        ]
+      ],
+      "resolved": "Web/src/preview/main.ts",
+      "status": "ok",
+      "text": "Web/src/preview/main.ts:16-31"
+    }
+  ],
+  "counts": {
+    "citations": 6,
+    "errors": 0,
+    "warnings": 0
+  },
+  "ok": true,
+  "problems": [],
+  "window": 15
+}

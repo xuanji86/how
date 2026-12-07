@@ -26,7 +26,7 @@ Every run writes to its own directory outside your repository:
 ├── explanation.md         the explainer's Markdown, with <!-- graph: ID --> placeholders
 ├── graphs.json            the diagrams as data (the only copy of each diagram)
 ├── graphs-check.json      graph schema check
-├── citations.json         citation check (plus *.round1.json if a fix round ran)
+├── citations.json         citation check (plus *.round2.json if a fix round ran)
 ├── answer.md              explanation.md with the graphs rendered as Mermaid; what you see
 └── page/                  only when a page was asked for
     ├── index.html
@@ -75,7 +75,7 @@ The plugin ships five subagents. None of them can modify your code: the critics 
 |-------|-------|-------|------|
 | `how:how-explorer` | Sonnet | Read, Grep, Glob, Write* | Parallel exploration slices for complex questions; writes `explore-*.md` |
 | `how:how-explainer` | Opus | Read, Grep, Glob, Write*, Edit* | Single-pass explain for simple questions; synthesis for complex ones; writes `explanation.md` and `graphs.json` |
-| `how:how-page` | Opus | Read, Grep, Glob, Write*, Bash* | Builds `page/index.html` from the explanation and graphs.json, only when a page is asked for |
+| `how:how-page` | Sonnet | Read, Grep, Glob, Write*, Bash* | Builds `page/index.html` from the explanation and graphs.json, only when a page is asked for |
 | `how:how-critic` | Opus (overridable per call) | Read, Grep, Glob | Critic A; also the fallback critic |
 | `how:how-critic-mythos` | `claude-mythos-5-2` (pinned) | Read, Grep, Glob | Critic B |
 
@@ -96,21 +96,47 @@ Notes:
 
 ## Scripts
 
-All are Python 3 standard library only (3.9+). Each prints a JSON report on stdout and a summary on stderr, and exits non-zero on errors.
+All are Python 3 standard library only (3.9+). The checkers write their report to stdout or `--out FILE`, print a summary on stderr, and exit non-zero on errors.
 
 | Script | Does |
 |--------|------|
-| `skills/how/scripts/check_citations.py EXPLANATION.md --repo ROOT` | Checks `path:line` citations against the repo |
-| `skills/how/scripts/graph_to_mermaid.py GRAPHS.json [--check \| --embed EXPLANATION.md]` | Validates graphs.json; renders Mermaid; builds `answer.md` |
-| `skills/how/scripts/check_page.py index.html --graphs GRAPHS.json` | Checks a page against the host rules and graphs.json |
+| `skills/how/scripts/check_citations.py EXPLANATION.md --repo ROOT [--out FILE]` | Checks `path:line` citations against the repo |
+| `skills/how/scripts/graph_to_mermaid.py GRAPHS.json [--check \| --embed EXPLANATION.md] [--out FILE]` | Validates graphs.json; renders Mermaid; builds `answer.md` |
+| `skills/how/scripts/check_page.py index.html --graphs GRAPHS.json [--out FILE]` | Checks a page against the host rules and graphs.json |
+| `skills/how/scripts/new_run.py` | Creates the run directory and prints `ROOT=` / `RUN=` |
 | `hooks/run_dir_guard.py` | The PreToolUse hook above |
 
-Tests:
+## Testing
+
+**Day-to-day changes: run only the self-test.**
 
 ```bash
-python3 -m unittest discover -s skills/how/scripts
-python3 -m unittest discover -s hooks
+scripts/selftest.sh
 ```
+
+It runs every checker against `tests/fixtures/run-sample/` (a trimmed real run — one explorer report, `explanation.md`, `graphs.json`, `page/index.html` — over a tiny synthetic repo, with the expected outputs in `expected/`), a deliberately broken explanation that must fail, the hook tests, and all unit tests. It takes a few seconds and calls no model. After an intended change to a checker's output, accept the new outputs with `HOW_UPDATE_EXPECTED=1 python3 -m unittest discover -s tests` and review the diff.
+
+### Pre-release smoke test (real models)
+
+Run once before tagging a release, not for routine changes. It takes the simple path — one explainer, one diagram, one page — on this repository, with narrow permissions and without publishing:
+
+```bash
+cd /path/to/how
+claude -p "/how:how check_page.py 怎样确认页面里的 SVG 和 graphs.json 一致？只画一张图。出页面但不要发布。" \
+  --plugin-dir "$PWD" \
+  --settings '{"enabledPlugins":{"how@how":false}}' \
+  --strict-mcp-config --permission-mode default \
+  --allowedTools "Skill" "Agent" "Read" "Glob" "Grep" \
+    "Write(~/.cache/how/**)" "Edit(~/.cache/how/**)" \
+    "Bash(python3 $PWD/skills/how/scripts/*)" \
+  --output-format stream-json --verbose < /dev/null > /tmp/how-smoke.jsonl
+```
+
+`--settings` keeps an installed copy of the plugin from loading next to the checkout; `--strict-mcp-config` leaves the run without browser tools, so it should record "Not screenshot-verified". Then check:
+
+- The newest `~/.cache/how/runs/how-*/` holds `question.md`, `explanation.md`, `graphs.json` with one graph, `graphs-check.json` and `citations.json` with `"ok": true` (or the leftovers listed under Unverified), `answer.md`, `page/index.html`, `page/check.json` with `"ok": true`, and `page/shots/README.md`.
+- The stream spawned one `how:how-explainer`, one `how:how-page` and no explorers, and the explainer's prompt names files rather than quoting them: `grep -o '"subagent_type":"[^"]*"' /tmp/how-smoke.jsonl | sort | uniq -c`.
+- `git status` in the checkout is clean.
 
 ## Differences from upstream
 
@@ -135,6 +161,11 @@ how/
 │   ├── how-page.md
 │   ├── how-critic.md
 │   └── how-critic-mythos.md
+├── scripts/
+│   └── selftest.sh
+├── tests/
+│   ├── test_fixture.py
+│   └── fixtures/run-sample/
 ├── hooks/
 │   ├── hooks.json
 │   ├── run_dir_guard.py

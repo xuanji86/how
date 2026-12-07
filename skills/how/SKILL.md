@@ -45,12 +45,10 @@ Identify the scope. If it's ambiguous, make your best guess and state your inter
 **Create the run directory** before spawning anything:
 
 ```bash
-root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
-run="$HOME/.cache/how/runs/$(basename "$root")-$(date +%Y%m%d-%H%M%S)"
-mkdir -p "$run" && printf 'ROOT=%s\nRUN=%s\n' "$root" "$run"
+python3 SKILL_DIR/scripts/new_run.py
 ```
 
-Shell state does not persist between calls: keep the printed absolute `ROOT` and `RUN` and spell them out in every later command and prompt. Write `RUN/question.md` with the question as asked, your interpretation, the mode, and whether a page was requested.
+It prints `ROOT=` (the repository's git top level, or the current directory outside git) and `RUN=` (a new, unique `~/.cache/how/runs/<repo>-<YYYYmmdd-HHMMSS>`). Keep both absolute paths and spell them out in every later command and prompt; shell state does not persist between calls. Run the scripts exactly as shown — one plain `python3` command each, with `--out` instead of shell redirects, so a permission rule can allow them. Write `RUN/question.md` with the question as asked, your interpretation, the mode, and whether a page was requested.
 
 **Assess complexity to decide the approach:**
 
@@ -82,7 +80,7 @@ Each explorer gets the same base prompt from `references/explorer-prompt.md`, pl
 
 Each explorer writes structured findings to its report file — the components it found, the flow it traced, the files it read, and anything non-obvious — and replies with just the path. Overlap between explorers is fine — the explainer will reconcile.
 
-When all explorers are done, confirm every report file exists and is not empty (`wc -c RUN/explore-*.md`). Apply the verbatim fallback (hard rule 3) to any explorer that returned its report inline. Do not read the reports into your own context to relay them; the explainer reads them.
+When all explorers are done, confirm every report file exists (Glob `RUN/explore-*.md`). Apply the verbatim fallback (hard rule 3) to any explorer that returned its report inline. Do not read the reports into your own context to relay them; the explainer reads them.
 
 Then proceed to Step 3.
 
@@ -109,39 +107,39 @@ The explainer gets the paths of all explorer reports and writes the human-facing
 Run both checkers. They are deterministic; their verdict, not your impression, decides whether a citation or diagram is verified.
 
 ```bash
-python3 SKILL_DIR/scripts/graph_to_mermaid.py RUN/graphs.json --check > RUN/graphs-check.json
-python3 SKILL_DIR/scripts/check_citations.py RUN/explanation.md --repo ROOT > RUN/citations.json
+python3 SKILL_DIR/scripts/graph_to_mermaid.py RUN/graphs.json --check --out RUN/graphs-check.json
+python3 SKILL_DIR/scripts/check_citations.py RUN/explanation.md --repo ROOT --out RUN/citations.json
 ```
 
-Each prints a JSON report to stdout (saved above) and a summary to stderr; exit 0 means no errors. `check_citations.py` verifies that each `path:line` file exists (flagging shorthand paths it could resolve as `abbreviated` warnings), that the lines exist, and that identifiers written next to a citation appear within 15 lines of it. `graph_to_mermaid.py --check` verifies the graphs.json schema: unique ids, edge endpoints exist, every edge has a label.
+Each writes a JSON report to `--out` and prints a summary to stderr; exit 0 means no errors. `check_citations.py` verifies that each `path:line` file exists (flagging shorthand paths it could resolve as `abbreviated` warnings), that the lines exist, and that identifiers written next to a citation appear within 15 lines of it. `graph_to_mermaid.py --check` verifies the graphs.json schema: unique ids, edge endpoints exist, every edge has a label.
 
-If either exits non-zero, run **one** fix round: copy the reports to `citations.round1.json` and `graphs-check.round1.json`, spawn a fresh `how:how-explainer` with the Fix Round template at the end of `references/explainer-prompt.md` (it gets the four paths, not the errors retyped), then rerun both commands. Errors still left after that round are not fixed further; they go into the **Unverified** list in Step 5. Never drop them silently.
+If either exits non-zero, run **one** fix round: spawn a fresh `how:how-explainer` with the Fix Round template at the end of `references/explainer-prompt.md` (it gets the four paths, not the errors retyped), then rerun both commands with `--out RUN/graphs-check.round2.json` and `--out RUN/citations.round2.json`, keeping the first reports as they are. The latest round is the verdict. Errors still left after that round are not fixed further; they go into the **Unverified** list in Step 5. Never drop them silently.
 
 ### Step 5 — Present
 
 If a page was requested, do Step 6 first, then present. Build the answer from the explainer's files, with each `<!-- graph: ID -->` placeholder replaced by the graph's Mermaid block:
 
 ```bash
-python3 SKILL_DIR/scripts/graph_to_mermaid.py RUN/graphs.json --embed RUN/explanation.md > RUN/answer.md
+python3 SKILL_DIR/scripts/graph_to_mermaid.py RUN/graphs.json --embed RUN/explanation.md --out RUN/answer.md
 ```
 
 Show `answer.md` to the user exactly as written — do not edit, shorten or rephrase it; the explainer's communication is the product. Below it, add a short footer of your own:
 
-- **Unverified** — every error left in `citations.json` and `graphs-check.json`, copied from the checkers' summary lines. If there are none, one line with the citation count, e.g. "All 42 citations checked (3 warnings)."
+- **Unverified** — every error left in the latest citation and graph reports, copied from the checkers' summary lines. If there are none, one line with the citation count, e.g. "All 42 citations checked (3 warnings)."
 - The run directory path.
 - If a page was requested, its result from Step 6.
 
 ### Step 6 — Page (only when the user asked for one)
 
-1. **Build.** Spawn `how:how-page` (Opus; Read, Write, Glob, Grep, and Bash limited by the hook to the checker scripts). Build its prompt from `references/page-prompt.md` with `{EXPLANATION_PATH}`, `{GRAPHS_PATH}`, `{GRAPHS_SCHEMA_PATH}`, `{PAGE_PATH}` = `RUN/page/index.html` and `{CHECK_PAGE_SCRIPT}` = `SKILL_DIR/scripts/check_page.py`. It draws each graph as inline SVG from graphs.json and runs the checker itself.
+1. **Build.** Spawn `how:how-page` (Sonnet; Read, Write, Glob, Grep, and Bash limited by the hook to the checker scripts). Build its prompt from `references/page-prompt.md` with `{EXPLANATION_PATH}`, `{GRAPHS_PATH}`, `{GRAPHS_SCHEMA_PATH}`, `{PAGE_PATH}` = `RUN/page/index.html` and `{CHECK_PAGE_SCRIPT}` = `SKILL_DIR/scripts/check_page.py`. It draws each graph as inline SVG from graphs.json and runs the checker itself.
 2. **Check it yourself.** Do not take the agent's word for it:
 
    ```bash
-   python3 SKILL_DIR/scripts/check_page.py RUN/page/index.html --graphs RUN/graphs.json > RUN/page/check.json
+   python3 SKILL_DIR/scripts/check_page.py RUN/page/index.html --graphs RUN/graphs.json --out RUN/page/check.json
    ```
 
    It checks the hosting rules (DOCTYPE, allowed external hosts only, no Mermaid, no sandbox-blocked calls, light/dark theme handling) and the diagrams (role="img" with an aria-label equal to the figcaption, unique marker ids, and nodes and edges matching graphs.json exactly, labels included). On errors, give one fresh `how:how-page` the page path and `RUN/page/check.json` to fix, and check again. A page that still has errors is reported with them and is not published.
-3. **Look at it.** Serve the run's page folder locally in the background (pick another port if 8765 is taken) and stop the server when done:
+3. **Look at it.** Serve the run's page folder locally as a background command (pick another port if 8765 is taken), and stop that background command when done:
 
    ```bash
    python3 -m http.server 8765 --bind 127.0.0.1 --directory RUN/page

@@ -154,6 +154,12 @@ class PageTests(unittest.TestCase):
             p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
             self.assertEqual(p.returncode, 0, p.stderr)
             self.assertTrue(json.loads(p.stdout)["ok"])
+            out = os.path.join(tmp, "page", "check.json")
+            p = subprocess.run(cmd + ["--out", out], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                               universal_newlines=True)
+            self.assertEqual((p.returncode, p.stdout), (0, ""))
+            with open(out, encoding="utf-8") as f:
+                self.assertTrue(json.load(f)["ok"])
             with open(page, "w", encoding="utf-8") as f:
                 f.write(PAGE.replace("<!DOCTYPE html>", ""))
             p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)

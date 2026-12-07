@@ -24,6 +24,7 @@ Checks (see references/page-prompt.md for the rules they enforce):
 
 import argparse
 import json
+import os
 import re
 import sys
 from collections import Counter
@@ -361,10 +362,22 @@ def summary(report):
     return "\n".join(out)
 
 
+def emit(text, out):
+    """Write the report to --out (creating its folder) or to stdout."""
+    if not out:
+        sys.stdout.write(text)
+        return
+    folder = os.path.dirname(os.path.abspath(out))
+    os.makedirs(folder, exist_ok=True)
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
 def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
     ap.add_argument("page")
     ap.add_argument("--graphs", required=True, help="graphs.json the page was drawn from")
+    ap.add_argument("--out", help="write the report to this file instead of stdout")
     args = ap.parse_args(argv)
     try:
         with open(args.page, encoding="utf-8") as f:
@@ -381,7 +394,7 @@ def main(argv=None):
             print("- ERROR %s" % e, file=sys.stderr)
         return 2
     report = check(html_text, graphs)
-    print(json.dumps(report, ensure_ascii=False, indent=2))
+    emit(json.dumps(report, ensure_ascii=False, indent=2) + "\n", args.out)
     print(summary(report), file=sys.stderr)
     return 0 if report["ok"] else 1
 

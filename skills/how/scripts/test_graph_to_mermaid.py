@@ -147,6 +147,21 @@ class CliTests(unittest.TestCase):
         self.assertIn("**Export flow**", p.stdout)
         self.assertIn("*Menu command to file on disk.*", p.stdout)
 
+    def test_out_flag(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            graphs, expl = os.path.join(tmp, "graphs.json"), os.path.join(tmp, "explanation.md")
+            with open(graphs, "w", encoding="utf-8") as f:
+                json.dump(GOOD, f)
+            with open(expl, "w", encoding="utf-8") as f:
+                f.write("Intro\n<!-- graph: export-flow -->\n")
+            out = os.path.join(tmp, "sub", "answer.md")
+            p = subprocess.run([sys.executable, os.path.join(HERE, "graph_to_mermaid.py"), graphs,
+                                "--embed", expl, "--out", out],
+                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
+            self.assertEqual((p.returncode, p.stdout), (0, ""))
+            with open(out, encoding="utf-8") as f:
+                self.assertIn("```mermaid", f.read())
+
 
 if __name__ == "__main__":
     unittest.main()

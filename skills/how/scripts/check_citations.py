@@ -382,11 +382,23 @@ def summary(report):
     return "\n".join(out)
 
 
+def emit(text, out):
+    """Write the report to --out (creating its folder) or to stdout."""
+    if not out:
+        sys.stdout.write(text)
+        return
+    folder = os.path.dirname(os.path.abspath(out))
+    os.makedirs(folder, exist_ok=True)
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
 def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
     ap.add_argument("document")
     ap.add_argument("--repo", required=True)
     ap.add_argument("--window", type=int, default=15)
+    ap.add_argument("--out", help="write the report to this file instead of stdout")
     args = ap.parse_args(argv)
     if not os.path.isdir(args.repo):
         print("repo root not found: %s" % args.repo, file=sys.stderr)
@@ -395,7 +407,7 @@ def main(argv=None):
         print("document not found: %s" % args.document, file=sys.stderr)
         return 2
     report = check(args.document, args.repo, args.window)
-    print(json.dumps(report, ensure_ascii=False, indent=2))
+    emit(json.dumps(report, ensure_ascii=False, indent=2) + "\n", args.out)
     print(summary(report), file=sys.stderr)
     return 0 if report["ok"] else 1
 
