@@ -108,10 +108,10 @@ After the explanation is complete, spawn architectural critics. Launch all in a 
 | Critic | How it runs | Model |
 |--------|-------------|-------|
 | Critic A | Agent tool, `subagent_type`: `how:how-critic` | `opus` |
-| Critic B | Agent tool, `subagent_type`: `how:how-critic` | `fable` |
+| Critic B | Agent tool, `subagent_type`: `how:how-critic-mythos` | Mythos (pinned in the agent; no `model` parameter) |
 | Critic C | Codex CLI via Bash, `run_in_background: true` | Codex default |
 
-For A and B, pass the model in the Agent tool's `model` parameter. `how:how-critic` only has Read, Grep, and Glob, so it is read-only by construction.
+For A, pass the model in the Agent tool's `model` parameter. For B, pass no `model`: the Agent tool's `model` parameter has no Mythos alias, so `how:how-critic-mythos` pins the full model ID in its own definition (update that ID when a newer Mythos ships). Both critic agents only have Read, Grep, and Glob, so they are read-only by construction.
 
 Read `references/critic-prompt.md` for the prompt template. Each critic gets:
 1. The explanation from Step 1 (so they don't waste time re-exploring)
@@ -129,7 +129,7 @@ HOW_CRITIC_EOF
 echo "codex exit=$?"; cat "$out"
 ```
 
-If Critic B fails because the `fable` model is unavailable, rerun it with `model: sonnet` and label it "Critic B (fallback: Claude Sonnet, Fable unavailable)".
+If Critic B fails because Mythos is unavailable on this account, rerun it as `how:how-critic` with `model: fable`, and if that fails too, with `model: sonnet`. Label it in the verdict with the model that actually ran, e.g. "Critic B (fallback: Claude Fable, Mythos unavailable)".
 
 Fallback: if `command -v codex` finds nothing, the command exits non-zero, or the output file is empty, run Critic C as `how:how-critic` with `model: sonnet` instead, and label it in the verdict as "Critic C (fallback: Claude Sonnet, Codex unavailable)" with the reason. Never silently drop a critic.
 
