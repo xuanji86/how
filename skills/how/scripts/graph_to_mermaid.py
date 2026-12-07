@@ -240,7 +240,7 @@ def emit(text, out):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
+    ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0], allow_abbrev=False)
     ap.add_argument("graphs")
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true")

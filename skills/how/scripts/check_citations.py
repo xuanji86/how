@@ -394,7 +394,7 @@ def emit(text, out):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
+    ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0], allow_abbrev=False)
     ap.add_argument("document")
     ap.add_argument("--repo", required=True)
     ap.add_argument("--window", type=int, default=15)

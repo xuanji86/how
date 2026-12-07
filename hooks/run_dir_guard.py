@@ -108,6 +108,8 @@ def bash_violation(cmd):
         return "unparsable quoting"
     if len(argv) < 2 or not PYTHON.match(argv[0]):
         return "not a python3 invocation"
+    if "/" in argv[0] and under(os.path.realpath(argv[0]), runs_root()):
+        return "interpreter inside a run directory"
     script = os.path.realpath(argv[1])
     allowed = {os.path.join(plugin_root(), "skills", "how", "scripts", s) for s in SCRIPTS}
     if script not in allowed:
@@ -115,6 +117,9 @@ def bash_violation(cmd):
     # --out makes a checker write a file: only into a run directory
     for i, arg in enumerate(argv):
         target = None
+        name = arg.split("=", 1)[0]
+        if name.startswith("--") and name != "--out" and len(name) > 2 and "--out".startswith(name):
+            return "abbreviated --out option"
         if arg == "--out":
             target = argv[i + 1] if i + 1 < len(argv) else ""
         elif arg.startswith("--out="):

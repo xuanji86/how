@@ -105,11 +105,24 @@ class GuardTests(unittest.TestCase):
         script = os.path.join(PLUGIN, "skills", "how", "scripts", "check_page.py")
         ok = "python3 %s p.html --graphs g.json --out %s/page/check.json" % (script, self.run_dir)
         self.assertEqual(self.call("Bash", {"command": ok}, agent="how:how-page")[0], "allow")
-        for bad in ("--out /somewhere/repo/x.json", "--out=/etc/x", "--out", "--out %s/x.json" % self.runs):
+        for bad in ("--out /somewhere/repo/x.json", "--out=/etc/x", "--out", "--out %s/x.json" % self.runs,
+                    "--ou /etc/x", "--o=/etc/x"):
             cmd = "python3 %s p.html --graphs g.json %s" % (script, bad)
             d, reason = self.call("Bash", {"command": cmd}, agent="how:how-page")
             self.assertEqual(d, "deny", bad)
-            self.assertIn("--out must point inside a run directory", reason)
+            self.assertIn("--out", reason)
+
+    def test_bash_interpreter_in_run_dir_denied(self):
+        script = os.path.join(PLUGIN, "skills", "how", "scripts", "check_page.py")
+        cmd = "%s/python3 %s x --graphs g.json" % (self.run_dir, script)
+        self.assertEqual(self.call("Bash", {"command": cmd}, agent="how:how-page")[0], "deny")
+
+    def test_checkers_reject_abbreviated_flags(self):
+        script = os.path.join(PLUGIN, "skills", "how", "scripts", "check_page.py")
+        p = subprocess.run([sys.executable, script, "x.html", "--graphs", "g.json", "--ou", "/tmp/x"],
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("unrecognized arguments", p.stderr)
 
     def test_bash_other_commands_denied(self):
         script = os.path.join(PLUGIN, "skills", "how", "scripts", "check_page.py")

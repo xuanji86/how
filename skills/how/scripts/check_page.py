@@ -374,7 +374,7 @@ def emit(text, out):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
+    ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0], allow_abbrev=False)
     ap.add_argument("page")
     ap.add_argument("--graphs", required=True, help="graphs.json the page was drawn from")
     ap.add_argument("--out", help="write the report to this file instead of stdout")
