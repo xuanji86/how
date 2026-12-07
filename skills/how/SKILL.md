@@ -119,7 +119,7 @@ If either exits non-zero, run **one** fix round: copy the reports to `citations.
 
 ### Step 5 — Present
 
-Build the answer from the explainer's files, with each `<!-- graph: ID -->` placeholder replaced by the graph's Mermaid block:
+If a page was requested, do Step 6 first, then present. Build the answer from the explainer's files, with each `<!-- graph: ID -->` placeholder replaced by the graph's Mermaid block:
 
 ```bash
 python3 SKILL_DIR/scripts/graph_to_mermaid.py RUN/graphs.json --embed RUN/explanation.md > RUN/answer.md
