@@ -1,0 +1,11 @@
+{
+  "name": "how",
+  "version": "0.1.0",
+  "description": "Explain how a subsystem works in your codebase by spawning parallel read-only explorer agents, synthesizing their findings into a clear architectural explanation, and optionally running an architectural critique pass across multiple models (Claude Opus, Claude Fable, and Codex).",
+  "author": {
+    "name": "Lauren Tan"
+  },
+  "repository": "https://github.com/xuanji86/how",
+  "license": "MIT",
+  "keywords": ["explanation", "architecture", "code-review", "onboarding", "exploration"]
+}

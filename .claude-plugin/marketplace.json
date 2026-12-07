@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "how",
+  "description": "The /how skill for Claude Code: explain and critique codebase architecture.",
+  "owner": {
+    "name": "xuanji86"
+  },
+  "plugins": [
+    {
+      "name": "how",
+      "source": "./",
+      "description": "Explain how a subsystem works in your codebase with parallel read-only explorer agents, and optionally critique its architecture across multiple models.",
+      "version": "0.1.0",
+      "author": {
+        "name": "Lauren Tan"
+      },
+      "homepage": "https://github.com/xuanji86/how",
+      "category": "development",
+      "license": "MIT"
+    }
+  ]
+}

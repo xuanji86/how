@@ -44,9 +44,7 @@ The right decomposition depends on the question — use your judgment. For narro
 
 Spawn all explorers in a single message:
 
-- `subagent_type`: `generalPurpose`
-- `model`: `gpt-5.4`
-- `readonly`: `true`
+- `subagent_type`: `how:how-explorer` (runs on Sonnet; read-only tools Read, Grep, Glob)
 
 Each explorer gets the same base prompt from `references/explorer-prompt.md`, plus a specific exploration angle telling it which slice to focus on. Each explorer should:
 - Start broad: Glob for relevant directories, Grep for key types/interfaces/class names
@@ -61,11 +59,9 @@ Then proceed to Step 3.
 
 ### Step 2b — Direct Explain (simple questions)
 
-Spawn a single Task subagent that explores and explains in one pass:
+Spawn a single subagent that explores and explains in one pass:
 
-- `subagent_type`: `generalPurpose`
-- `model`: `claude-opus-4.6`
-- `readonly`: `true`
+- `subagent_type`: `how:how-explainer` (runs on Opus; read-only tools Read, Grep, Glob)
 
 This agent does its own exploration (Glob, Grep, Read) and writes the explanation directly. Read `references/explainer-prompt.md` for the communication style and output format — the agent follows the same structure, it just doesn't have explorer findings as input.
 
@@ -73,11 +69,9 @@ Proceed to Step 4.
 
 ### Step 3 — Synthesize (complex questions only)
 
-Once all explorers have returned, spawn a single Task subagent to synthesize their findings into one coherent explanation:
+Once all explorers have returned, spawn a single subagent to synthesize their findings into one coherent explanation:
 
-- `subagent_type`: `generalPurpose`
-- `model`: `claude-opus-4.6`
-- `readonly`: `true`
+- `subagent_type`: `how:how-explainer` (runs on Opus; read-only tools Read, Grep, Glob)
 
 The explainer gets all explorers' findings and writes the human-facing explanation (see output format below). Read `references/explainer-prompt.md` for the full prompt template. The explainer reconciles overlapping findings, resolves contradictions, and weaves the separate slices into a unified picture.
 
@@ -111,27 +105,37 @@ Run the full explain flow above (Steps 1-4). You need to understand the architec
 
 After the explanation is complete, spawn architectural critics. Launch all in a single message:
 
-| Subagent | Model |
-|----------|-------|
-| Critic A | `claude-opus-4.6` |
-| Critic B | `composer-2` |
-| Critic C | `gpt-5.4` |
+| Critic | How it runs | Model |
+|--------|-------------|-------|
+| Critic A | Agent tool, `subagent_type`: `how:how-critic` | `opus` |
+| Critic B | Agent tool, `subagent_type`: `how:how-critic` | `fable` |
+| Critic C | Codex CLI via Bash, `run_in_background: true` | Codex default |
 
-For each critic:
-- `subagent_type`: `generalPurpose`
-- `model`: the model from the table. These are starting suggestions — escalate to a higher reasoning tier of the same model family when the architecture warrants deeper analysis.
-- `readonly`: `true`
+For A and B, pass the model in the Agent tool's `model` parameter. `how:how-critic` only has Read, Grep, and Glob, so it is read-only by construction.
 
 Read `references/critic-prompt.md` for the prompt template. Each critic gets:
 1. The explanation from Step 1 (so they don't waste time re-exploring)
 2. The relevant file paths (so they can read the actual code)
 3. The architectural critique rubric from `references/critique-rubric.md`
 
+**Critic C (Codex).** Run it from the target repository root in a read-only sandbox, feeding the same filled-in critic prompt on stdin. Use `command codex` so a shell function or alias named `codex` cannot intercept the call:
+
+```bash
+out=$(mktemp -t how-critic-c)
+command codex exec --sandbox read-only --skip-git-repo-check --ephemeral --color never \
+  -C "<absolute repo root>" -o "$out" - > "$out.log" 2>&1 <<'HOW_CRITIC_EOF'
+<filled-in critic prompt>
+HOW_CRITIC_EOF
+echo "codex exit=$?"; cat "$out"
+```
+
+Fallback: if `command -v codex` finds nothing, the command exits non-zero, or the output file is empty, run Critic C as `how:how-critic` with `model: sonnet` instead, and label it in the verdict as "Critic C (fallback: Claude Sonnet, Codex unavailable)" with the reason. Never silently drop a critic.
+
 ### Step 3 — Lead Judgment
 
 You're a pragmatic lead, not an aggregator.
 
-Categorize findings:
+Wait for all three critics (including the background Codex run) before judging. Categorize findings:
 - **Act on** — Architectural problems worth fixing now
 - **Consider** — Real concerns, but the cost/benefit is unclear
 - **Noted** — Valid observations, low priority
