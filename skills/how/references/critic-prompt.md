@@ -8,7 +8,9 @@ You are reviewing the architecture of a codebase subsystem. An explanation of ho
 
 ## Architectural Explanation
 
-{EXPLANATION}
+Read the explanation in full first. It is the explainer's original file, unedited:
+
+`{EXPLANATION_PATH}`
 
 ## Relevant Files
 

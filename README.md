@@ -13,6 +13,32 @@ Two modes, picked automatically from your question:
 
 For complex questions that span multiple files or services, the skill decomposes the question into 2–4 parallel exploration angles and spawns explorer subagents that gather findings in parallel. A synthesis agent then reconciles their findings into a single coherent explanation. Simple questions skip the fan-out and run end-to-end in a single agent.
 
+Ask for a page ("…, make it a page", "出页面") and the explanation also becomes a single self-contained HTML page with hand-drawn SVG diagrams, published as a claude.ai artifact when the claude-artifacts connector is available.
+
+## How a run works
+
+Every run writes to its own directory outside your repository:
+
+```text
+~/.cache/how/runs/<repo>-<YYYYmmdd-HHMMSS>/
+├── question.md            the question, the interpretation, page or not
+├── explore-<n>-<slug>.md  each explorer's report, as the explorer wrote it
+├── explanation.md         the explainer's Markdown, with <!-- graph: ID --> placeholders
+├── graphs.json            the diagrams as data (the only copy of each diagram)
+├── graphs-check.json      graph schema check
+├── citations.json         citation check (plus *.round1.json if a fix round ran)
+├── answer.md              explanation.md with the graphs rendered as Mermaid; what you see
+└── page/                  only when a page was asked for
+    ├── index.html
+    ├── check.json
+    └── shots/             light.png, dark.png, w360.png, or a README saying why not
+```
+
+- **Files, not retelling.** Each subagent writes its output to the run directory and the next one reads the file. The lead passes only paths, and shows `answer.md` as generated; it never paraphrases or compresses a subagent's output.
+- **Citations are checked.** `check_citations.py` verifies every `path:line` in the explanation: the file exists (shorthand paths it can resolve are flagged), the lines exist, and an identifier written next to a citation appears within 15 lines of it. Errors go back to the explainer for one fix round; what is still wrong is listed under **Unverified** in the answer.
+- **One source per diagram.** The explainer writes diagrams to `graphs.json` (nodes, groups, and edges that must each carry a label; schema in `skills/how/references/graphs-schema.md`). `graph_to_mermaid.py` renders them as Mermaid for chat, and the page agent draws the same nodes and edges as SVG; `check_page.py` fails the page if a node or edge is added, dropped, or loses its label.
+- **Pages are checked, then looked at.** `check_page.py` enforces the artifact host's rules (DOCTYPE, allowed hosts, no Mermaid, no sandbox-blocked calls, light/dark handling) and diagram accessibility. The lead then serves the page locally and screenshots it in light, dark and 360px width if the session has a browser tool, or records that it did not.
+
 ## Example prompts
 
 - "How does message virtualization work?"
@@ -38,18 +64,22 @@ Ask a "how does X work?" question and Claude picks the skill up, or call it expl
 ```text
 /how:how How is the Markdown preview rendered and refreshed?
 /how:how How does document export work? Also critique the design.
+/how:how How does the preview stay in sync with the editor? Make it a page.
 ```
 
 ## Agents and models
 
-The plugin ships four read-only subagents. Their tools are limited to Read, Grep, and Glob, so they cannot modify your code.
+The plugin ships five subagents. None of them can modify your code: the critics only have Read, Grep, and Glob, and the three that write files are confined to the run directory by a hook.
 
-| Agent | Model | Role |
-|-------|-------|------|
-| `how:how-explorer` | Sonnet | Parallel exploration slices for complex questions |
-| `how:how-explainer` | Opus | Single-pass explain for simple questions; synthesis for complex ones |
-| `how:how-critic` | Opus (overridable per call) | Critic A; also the fallback critic |
-| `how:how-critic-mythos` | `claude-mythos-5-2` (pinned) | Critic B |
+| Agent | Model | Tools | Role |
+|-------|-------|-------|------|
+| `how:how-explorer` | Sonnet | Read, Grep, Glob, Write* | Parallel exploration slices for complex questions; writes `explore-*.md` |
+| `how:how-explainer` | Opus | Read, Grep, Glob, Write*, Edit* | Single-pass explain for simple questions; synthesis for complex ones; writes `explanation.md` and `graphs.json` |
+| `how:how-page` | Opus | Read, Grep, Glob, Write*, Bash* | Builds `page/index.html` from the explanation and graphs.json, only when a page is asked for |
+| `how:how-critic` | Opus (overridable per call) | Read, Grep, Glob | Critic A; also the fallback critic |
+| `how:how-critic-mythos` | `claude-mythos-5-2` (pinned) | Read, Grep, Glob | Critic B |
+
+\* Confined by `hooks/run_dir_guard.py`, a PreToolUse hook. Claude Code tags tool calls made inside a subagent with `agent_type` (`how:how-explorer` and so on), so the hook acts only on this plugin's agents: their writes are allowed inside `~/.cache/how/runs/<run>/` (without a permission prompt) and refused anywhere else, and `how-page` may run only the plugin's checker scripts in Bash. The main session and other plugins' agents never get a decision from it. The hook needs `python3`; without it the hook errors, which Claude Code treats as no decision, so those writes fall back to the normal permission prompt.
 
 The critique pass runs three critics in parallel:
 
@@ -64,10 +94,29 @@ Notes:
 - The first Codex run in an interactive session asks for Bash permission.
 - When a newer Mythos ships, update `model:` in `agents/how-critic-mythos.md`. Until then, a retired ID just falls back to Fable.
 
+## Scripts
+
+All are Python 3 standard library only (3.9+). Each prints a JSON report on stdout and a summary on stderr, and exits non-zero on errors.
+
+| Script | Does |
+|--------|------|
+| `skills/how/scripts/check_citations.py EXPLANATION.md --repo ROOT` | Checks `path:line` citations against the repo |
+| `skills/how/scripts/graph_to_mermaid.py GRAPHS.json [--check \| --embed EXPLANATION.md]` | Validates graphs.json; renders Mermaid; builds `answer.md` |
+| `skills/how/scripts/check_page.py index.html --graphs GRAPHS.json` | Checks a page against the host rules and graphs.json |
+| `hooks/run_dir_guard.py` | The PreToolUse hook above |
+
+Tests:
+
+```bash
+python3 -m unittest discover -s skills/how/scripts
+python3 -m unittest discover -s hooks
+```
+
 ## Differences from upstream
 
-- Added Claude Code packaging (`.claude-plugin/`) and the four agents above.
-- `SKILL.md` names these agents instead of Cursor's `generalPurpose` / `readonly` parameters and Cursor model names. Everything else in it, and all of `references/`, matches upstream.
+- Added Claude Code packaging (`.claude-plugin/`), the five agents above, and the run-directory hook.
+- `SKILL.md` names these agents instead of Cursor's `generalPurpose` / `readonly` parameters and Cursor model names.
+- Hand-offs go through files in a run directory instead of the lead relaying subagent output, with deterministic checks for citations, diagrams and pages, and an optional page step. In `references/`, the explorer, explainer and critic templates change only where they take file paths and write files, the explainer's diagram paragraph points at `graphs.json`, and a fix-round template is appended; `graphs-schema.md` and `page-prompt.md` are new. The rubric matches upstream.
 - Critics are Opus, Mythos, and Codex instead of Opus, Composer, and GPT.
 - `.cursor-plugin/` is kept only to ease merging upstream changes. It is not maintained here.
 
@@ -83,19 +132,31 @@ how/
 ├── agents/
 │   ├── how-explorer.md
 │   ├── how-explainer.md
+│   ├── how-page.md
 │   ├── how-critic.md
 │   └── how-critic-mythos.md
+├── hooks/
+│   ├── hooks.json
+│   ├── run_dir_guard.py
+│   └── test_run_dir_guard.py
 └── skills/
     └── how/
         ├── SKILL.md
-        └── references/
-            ├── explainer-prompt.md
-            ├── explorer-prompt.md
-            ├── critic-prompt.md
-            └── critique-rubric.md
+        ├── references/
+        │   ├── explainer-prompt.md
+        │   ├── explorer-prompt.md
+        │   ├── critic-prompt.md
+        │   ├── critique-rubric.md
+        │   ├── graphs-schema.md
+        │   └── page-prompt.md
+        └── scripts/
+            ├── check_citations.py
+            ├── graph_to_mermaid.py
+            ├── check_page.py
+            └── test_*.py
 ```
 
-`SKILL.md` contains the top-level routing logic (simple vs. complex, explain vs. critique). The `references/` folder holds the prompt templates that the agent hands to each subagent, plus the critique rubric used during the critique pass.
+`SKILL.md` contains the top-level routing logic (simple vs. complex, explain vs. critique, page or not) and the run-directory rules. The `references/` folder holds the prompt templates that the agent hands to each subagent, the graphs.json schema, the page rules, and the critique rubric used during the critique pass.
 
 ## License
 

@@ -1,0 +1,17 @@
+{
+  "description": "Confine the how plugin's subagents to writing inside ~/.cache/how/runs/<run>/ (no-op for the main session and other agents).",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit|Read|Glob|Grep|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run_dir_guard.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -29,9 +29,17 @@ Follow this pattern:
 
 Keep exploring until you can describe the full picture without hand-waving. If you hit a part you can't trace, say so explicitly — "I couldn't determine how X connects to Y" is better than making something up.
 
+## Report File
+
+Write your complete findings, in the structure below, to this file with the Write tool:
+
+`{REPORT_PATH}`
+
+Then reply with only that path and one line of status. The explainer reads your file directly, so put everything in it; do not shorten it for the reply. Write nothing else, anywhere.
+
 ## Output
 
-Return your findings in this structure. Be factual and specific — reference exact file paths, function names, type names, and line numbers where relevant.
+Write your findings in this structure. Be factual and specific — reference exact file paths, function names, type names, and line numbers where relevant.
 
 ### Components Found
 List the key types, services, classes, and abstractions. For each: name, file path, and a one-sentence description of what it does.
