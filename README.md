@@ -35,7 +35,7 @@ The plugin ships three read-only subagents (tools limited to Read, Grep, Glob):
 
 - `how:how-explorer` (Sonnet) — parallel exploration for complex questions
 - `how:how-explainer` (Opus) — single-pass explain for simple questions, synthesis for complex ones
-- `how:how-critic` (Opus by default) — critique pass; Critic A runs on Opus, Critic B on Fable
+- `how:how-critic` (Opus by default) and `how:how-critic-mythos` (pinned to Mythos) — critique pass; Critic A runs on Opus, Critic B on Mythos (falls back to Fable, then Sonnet)
 
 Critic C runs through the [Codex CLI](https://github.com/openai/codex) (`codex exec --sandbox read-only`) for a cross-vendor view. If Codex is not installed or fails, it falls back to `how:how-critic` on Sonnet and the verdict says so.
 

@@ -10,7 +10,7 @@
       "name": "how",
       "source": "./",
       "description": "Explain how a subsystem works in your codebase with parallel read-only explorer agents, and optionally critique its architecture across multiple models.",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "author": {
         "name": "Lauren Tan"
       },
